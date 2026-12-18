@@ -1,58 +1,244 @@
 
-import java.util.Scanner;
+import java.util.*;
+import java.io.*;
+
+class Vehicle {
+    int id;
+    String name;
+    String type;
+    double rentPerDay;
+    boolean available;
+    int rentalDays;
+
+    Vehicle(int id, String name, String type, double rentPerDay) {
+        this.id = id;
+        this.name = name;
+        this.type = type;
+        this.rentPerDay = rentPerDay;
+        this.available = true;
+        this.rentalDays = 0;
+    }
+}
 
 public class VehicleRentalSystem {
 
     static Scanner sc = new Scanner(System.in);
+    static ArrayList<Vehicle> vehicles = new ArrayList<>();
 
-    static int[] id = new int[100];
-    static String[] name = new String[100];
-    static String[] type = new String[100];
-    static double[] rent = new double[100];
-    static boolean[] available = new boolean[100];
+    static final String FILE_NAME = "vehicles.txt";
 
-    static int count = 0;
+    // Save vehicle details
+    public static void saveData() {
+        try {
+            PrintWriter writer = new PrintWriter(new FileWriter(FILE_NAME));
 
+            for (Vehicle v : vehicles) {
+                writer.println(v.id + "|" + v.name + "|" + v.type
+                        + "|" + v.rentPerDay + "|" + v.available
+                        + "|" + v.rentalDays);
+            }
+
+            writer.close();
+
+        } catch (IOException e) {
+            System.out.println("Error saving data!");
+        }
+    }
+
+    // Load saved vehicle details
+    public static void loadData() {
+        File file = new File(FILE_NAME);
+
+        if (!file.exists()) {
+            return;
+        }
+
+        try (Scanner reader = new Scanner(file)) {
+
+            while (reader.hasNextLine()) {
+                String line = reader.nextLine();
+                String[] data = line.split("\\|", -1);
+
+                if (data.length == 6) {
+                    Vehicle v = new Vehicle(
+                        Integer.parseInt(data[0]),
+                        data[1],
+                        data[2],
+                        Double.parseDouble(data[3])
+                    );
+
+                    v.available = Boolean.parseBoolean(data[4]);
+                    v.rentalDays = Integer.parseInt(data[5]);
+
+                    vehicles.add(v);
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println("Error loading vehicle data!");
+        }
+    }
+
+    // Register vehicle
     public static void registerVehicle() {
 
         System.out.print("Enter Vehicle ID: ");
-        id[count] = sc.nextInt();
+        int id = sc.nextInt();
         sc.nextLine();
 
+        for (Vehicle v : vehicles) {
+            if (v.id == id) {
+                System.out.println("Vehicle ID already exists!");
+                return;
+            }
+        }// Registers a new vehicle in the rental system.
+
         System.out.print("Enter Vehicle Name: ");
-        name[count] = sc.nextLine();
+        String name = sc.nextLine();
 
         System.out.print("Enter Vehicle Type: ");
-        type[count] = sc.nextLine();
+        String type = sc.nextLine();
 
         System.out.print("Enter Rent Per Day: ");
-        rent[count] = sc.nextDouble();
+        double rent = sc.nextDouble();
 
-        available[count] = true;
+        if (rent <= 0) {
+            System.out.println("Invalid rental rate!");
+            return;
+        }
 
-        count++;
+        vehicles.add(new Vehicle(id, name, type, rent));
 
-        System.out.println("Vehicle Registered Successfully!");
+        saveData();
+
+        System.out.println("Vehicle registered successfully!");
     }
 
+    // Display available vehicles
     public static void displayVehicles() {
 
         System.out.println("\nAvailable Vehicles:");
 
-        for (int i = 0; i < count; i++) {
+        boolean found = false;
 
-            if (available[i]) {
+        for (Vehicle v : vehicles) {
 
-                System.out.println("ID: " + id[i]);
-                System.out.println("Name: " + name[i]);
-                System.out.println("Type: " + type[i]);
-                System.out.println("Rent Per Day: " + rent[i]);
-                System.out.println("--------------------");
+            if (v.available) {
+                System.out.println("ID: " + v.id);
+                System.out.println("Name: " + v.name);
+                System.out.println("Type: " + v.type);
+                System.out.println("Rent Per Day: " + v.rentPerDay);
+                System.out.println("----------------------");
+
+                found = true;
             }
+        }
+
+        if (!found) {
+            System.out.println("No available vehicles!");
         }
     }
 
+    // Rent vehicle
+    public static void rentVehicle() {
+
+        System.out.print("Enter Vehicle ID: ");
+        int id = sc.nextInt();
+
+        for (Vehicle v : vehicles) {
+
+            if (v.id == id) {
+
+                if (!v.available) {
+                    System.out.println("Vehicle is already rented!");
+                    return;
+                }
+
+                System.out.print("Enter Rental Days: ");
+                int days = sc.nextInt();
+
+                if (days <= 0) {
+                    System.out.println("Invalid rental days!");
+                    return;
+                }
+
+                v.rentalDays = days;
+                v.available = false;
+
+                saveData();
+
+                System.out.println("Vehicle rented successfully!");
+                return;
+            }
+        }
+
+        System.out.println("Vehicle not found!");
+    }
+
+    // Return vehicle
+    public static void returnVehicle() {
+
+        System.out.print("Enter Vehicle ID: ");
+        int id = sc.nextInt();
+
+        for (Vehicle v : vehicles) {
+
+            if (v.id == id) {
+
+                if (v.available) {
+                    System.out.println("Vehicle is not currently rented!");
+                    return;
+                }
+
+                double charge = v.rentPerDay * v.rentalDays;
+
+                System.out.println("Vehicle returned successfully!");
+                System.out.println("Rental Charges: Rs. " + charge);
+
+                v.available = true;
+                v.rentalDays = 0;
+
+                saveData();
+                return;
+            }
+        }
+
+        System.out.println("Vehicle not found!");
+    }
+
+    // Calculate rental charges
+    public static void calculateCharges() {
+
+        System.out.print("Enter Vehicle ID: ");
+        int id = sc.nextInt();
+
+        for (Vehicle v : vehicles) {
+
+            if (v.id == id) {
+
+                if (v.available) {
+                    System.out.println("Vehicle is not currently rented!");
+                    return;
+                }
+
+                double total = v.rentPerDay * v.rentalDays;
+
+                System.out.println("Vehicle: " + v.name);
+                System.out.println("Rental Days: " + v.rentalDays);
+                System.out.println("Rent Per Day: Rs. " + v.rentPerDay);
+                System.out.println("Total Charges: Rs. " + total);
+
+                return;
+            }
+        }
+
+        System.out.println("Vehicle not found!");
+    }
+
+    // Main method
     public static void main(String[] args) {
+
+        loadData();
 
         int choice;
 
@@ -79,19 +265,19 @@ public class VehicleRentalSystem {
                     break;
 
                 case 3:
-                    System.out.println("Coming Soon");
+                    rentVehicle();
                     break;
 
                 case 4:
-                    System.out.println("Coming Soon");
+                    returnVehicle();
                     break;
 
                 case 5:
-                    System.out.println("Coming Soon");
+                    calculateCharges();
                     break;
 
                 case 6:
-                    System.out.println("Thank you!");
+                    System.out.println("Thank you for using Vehicle Rental System!");
                     break;
 
                 default:
