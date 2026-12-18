@@ -207,6 +207,7 @@ public class VehicleRentalSystem {
         }
 
         System.out.println("Vehicle not found!");
+        // Returns a rented vehicle to the system.
     }
 
     // Calculate rental charges
