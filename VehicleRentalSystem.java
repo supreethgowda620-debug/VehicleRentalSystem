@@ -173,7 +173,9 @@ public class VehicleRentalSystem {
         }
 
         System.out.println("Vehicle not found!");
+
         // Rents an available vehicle to a customer.
+
     }
 
     // Return vehicle
